@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String    @id @default(cuid())
+  email            String?   @unique
+  name             String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  circleWalletId   String?   @unique
+  walletAddress    String?   @unique
+  blockchain       String?   @default("EVM")
+  discordId        String?   @unique
+  discordUsername  String?
+  discordLinkedAt  DateTime?
+  linkCodes        LinkCode[]
+  sentTxs          Transaction[] @relation("sender")
+  receivedTxs      Transaction[] @relation("receiver")
+  @@map("users")
+}
+
+model LinkCode {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  discordId String
+  used      Boolean  @default(false)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  @@map("link_codes")
+}
+
+model Transaction {
+  id         String   @id @default(cuid())
+  circleId   String?  @unique
+  txHash     String?
+  amount     String
+  status     TxStatus @default(PENDING)
+  source     TxSource @default(DISCORD_BOT)
+  senderId   String?
+  sender     User?    @relation("sender", fields: [senderId], references: [id])
+  receiverId String?
+  receiver   User?    @relation("receiver", fields: [receiverId], references: [id])
+  notified   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  @@map("transactions")
+}
+
+enum TxStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+}
+
+enum TxSource {
+  WEB_APP
+  DISCORD_BOT
+  WEBHOOK
+}
